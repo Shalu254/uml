@@ -1,0 +1,110 @@
+flowchart LR
+  P_pool_cust["Customer<br/>(black-box pool)"]
+  subgraph P_pool_bank["Bank ATM Network"]
+    direction LR
+    subgraph L_lane_atm["ATM"]
+      direction LR
+      n_start(("✉ Card inserted"))
+      n_t_read("⚙ Read Card")
+      n_m_pin{"X"}
+      n_t_pin_req("✉→ Request PIN")
+      n_gw_pin_wait{"E"}
+      n_ev_pin(("✉ PIN entered"))
+      n_ev_t1(("⏱ 30 seconds passed"))
+      n_m_timeout{"X"}
+      n_t_return_to("⚙ Return Card")
+      n_end_timeout((("Session timed out")))
+      n_t_retain("⚙ Retain Card")
+      n_end_retained((("Card retained")))
+      n_t_amt_req("✉→ Request Withdrawal Amount")
+      n_gw_amt_wait{"E"}
+      n_ev_amt(("✉ Amount entered"))
+      n_ev_t2(("⏱ 30 seconds passed"))
+      n_t_dispense("⚙ Dispense Cash")
+      n_gw_disp{"X<br/>Cash dispensed?"}
+      n_or_split{"O<br/>Which finishing steps apply?"}
+      n_t_receipt("⚙ Print Receipt")
+      n_or_join{"O"}
+      n_t_eject("⚙ Eject Card")
+      n_end_done((("Cash withdrawn")))
+      n_t_decline("✉→ Display Decline Message")
+      n_t_ret_dec("⚙ Return Card")
+      n_end_declined((("Withdrawal declined")))
+      n_t_err("✉→ Display Error Message")
+      n_t_ret_err("⚙ Return Card")
+      n_end_failed((("Withdrawal failed")))
+    end
+    subgraph L_lane_host["Bank Host System"]
+      direction LR
+      n_t_valpin("⚙ Validate PIN")
+      n_gw_pin{"X<br/>PIN valid?"}
+      n_t_inc("⚙ Record Failed PIN Attempt")
+      n_gw_att{"X<br/>Attempts exceeded?"}
+      n_t_auth("⚙ Authorise Withdrawal")
+      n_gw_auth{"X<br/>Withdrawal authorised?"}
+      n_t_debit("⚙ Debit Account")
+      n_t_sms("✉→ Send SMS Alert")
+      n_t_reverse("⚙ Reverse Debit")
+    end
+  end
+  n_start --> n_t_read
+  n_t_read --> n_m_pin
+  n_m_pin --> n_t_pin_req
+  n_t_pin_req --> n_gw_pin_wait
+  n_gw_pin_wait --> n_ev_pin
+  n_gw_pin_wait --> n_ev_t1
+  n_ev_pin --> n_t_valpin
+  n_ev_t1 --> n_m_timeout
+  n_m_timeout --> n_t_return_to
+  n_t_return_to --> n_end_timeout
+  n_t_valpin --> n_gw_pin
+  n_gw_pin -->|"Yes"| n_t_amt_req
+  n_gw_pin -->|"No (default)"| n_t_inc
+  n_t_inc --> n_gw_att
+  n_gw_att -->|"Yes"| n_t_retain
+  n_gw_att -->|"No (default)"| n_m_pin
+  n_t_retain --> n_end_retained
+  n_t_amt_req --> n_gw_amt_wait
+  n_gw_amt_wait --> n_ev_amt
+  n_gw_amt_wait --> n_ev_t2
+  n_ev_t2 --> n_m_timeout
+  n_ev_amt --> n_t_auth
+  n_t_auth --> n_gw_auth
+  n_gw_auth -->|"Yes"| n_t_debit
+  n_gw_auth -->|"No (default)"| n_t_decline
+  n_t_decline --> n_t_ret_dec
+  n_t_ret_dec --> n_end_declined
+  n_t_debit --> n_t_dispense
+  n_t_dispense --> n_gw_disp
+  n_gw_disp -->|"Yes"| n_or_split
+  n_gw_disp -->|"No (default)"| n_t_reverse
+  n_t_reverse --> n_t_err
+  n_t_err --> n_t_ret_err
+  n_t_ret_err --> n_end_failed
+  n_or_split -->|"Receipt requested"| n_t_receipt
+  n_or_split -->|"SMS alerts enabled"| n_t_sms
+  n_or_split -->|"Otherwise (default)"| n_or_join
+  n_t_receipt --> n_or_join
+  n_t_sms --> n_or_join
+  n_or_join --> n_t_eject
+  n_t_eject --> n_end_done
+  P_pool_cust -.->|"✉ Card"| n_start
+  n_t_pin_req -.->|"✉ PIN prompt"| P_pool_cust
+  P_pool_cust -.->|"✉ PIN"| n_ev_pin
+  n_t_amt_req -.->|"✉ Amount prompt"| P_pool_cust
+  P_pool_cust -.->|"✉ Amount"| n_ev_amt
+  n_t_decline -.->|"✉ Decline message"| P_pool_cust
+  n_t_dispense -.->|"✉ Cash"| P_pool_cust
+  n_t_receipt -.->|"✉ Receipt"| P_pool_cust
+  n_t_sms -.->|"✉ SMS alert"| P_pool_cust
+  n_t_err -.->|"✉ Error message"| P_pool_cust
+  classDef start fill:#d5f5d5,stroke:#2e7d32,stroke-width:2px;
+  classDef endc fill:#fde0e0,stroke:#c62828,stroke-width:3px;
+  classDef inter fill:#fff8e1,stroke:#ef6c00;
+  classDef gw fill:#fff3b0,stroke:#9e8200;
+  classDef bb fill:#eeeeee,stroke:#757575,stroke-dasharray:4 3;
+  class P_pool_cust bb;
+  class n_start start;
+  class n_m_pin,n_gw_pin_wait,n_m_timeout,n_gw_amt_wait,n_gw_disp,n_or_split,n_or_join,n_gw_pin,n_gw_att,n_gw_auth gw;
+  class n_ev_pin,n_ev_t1,n_ev_amt,n_ev_t2 inter;
+  class n_end_timeout,n_end_retained,n_end_done,n_end_declined,n_end_failed endc;
